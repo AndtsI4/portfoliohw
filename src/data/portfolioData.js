@@ -4,19 +4,20 @@ export const personalInfo = {
   initials: "აც",
   role: "Systems, Algorithm & Full-Stack Developer",
   status: "ღიაა ახალი გამოწვევებისა და პროექტებისთვის",
-  tagline: "ვწერ ეფექტურ C++ ალგორითმებს, ვქმნი თანამედროვე React & Python ვებ-სისტემებს და ვაპროგრამებ Arduino მიკროკონტროლერებს.",
+  tagline: "ვწერ ეფექტურ C++ ალგორითმებს, ვქმნი თანამედროვე React, Express.js და MongoDB ვებ-სისტემებს და ვაპროგრამებ Arduino მიკროკონტროლერებს.",
   about: `გამარჯობა! მე ვარ ანდრია ციციშვილი. ჩემი ფოკუსია კომპიუტერული მეცნიერების ფუნდამენტური და პრაქტიკული მიმართულებები:
-ალგორითმული ოპტიმიზაცია და მონაცემთა სტრუქტურები C++-ში (Competitive Programming), თანამედროვე Full-Stack ვებ-ინჟინერია (React, React Router, Python/Flask, REST APIs), და დაბალდონიანი აპარატურული სისტემები (Arduino, Embedded C).
+ალგორითმული ოპტიმიზაცია და მონაცემთა სტრუქტურები C++-ში (Competitive Programming), თანამედროვე Full-Stack ვებ-ინჟინერია (React, React Router, Express.js, MongoDB/Mongoose, Python/Flask) და დაბალდონიანი აპარატურული სისტემები (Arduino, Embedded C).
 ჩემი სამუშაო გარემო აგებულია მინიმალისტურ და სწრაფ Linux დისტრიბუტივზე (Void Linux + Sway), რაც მაძლევს სისტემის სრულ კონტროლსა და მაქსიმალურ წარმადობას.`,
   email: "andria.tsitsishvilite06@geolab.edu.ge",
   github: "https://github.com/AndtsI4",
+  backendGithub: "https://github.com/AndtsI4/portfoliohwbackendupdate",
   systemSpecs: {
     os: "Void Linux x86_64",
     wm: "Sway (Wayland)",
     shell: "bash / zsh",
     editor: "Neovim / VS Code",
     compilers: "GCC 14.2 / Clang 18",
-    status: "Active // Compiling"
+    status: "Active // Full-Stack"
   },
   stats: [
     { value: "3+", label: "წლიანი გამოცდილება", icon: "fa-solid fa-terminal", hint: "C++, Web & Embedded" },
@@ -43,9 +44,9 @@ export const specializations = [
     iconText: "</>",
     iconColor: "emerald",
     title: "Full-Stack Web Engineering",
-    subtitle: "React, React Router, Python Flask & REST APIs",
-    description: "რესპონსიული, კომპონენტური ვებ-აპლიკაციები React 18 & React Router-ით, სუფთა RESTful არქიტექტურა, SQLAlchemy ORM მონაცემთა ბაზებითა და Tailwind CSS ინტერფეისით.",
-    tags: ["React 18", "React Router", "Python Flask", "SQLAlchemy", "Tailwind CSS", "REST API"]
+    subtitle: "React, Express.js, MongoDB & Flask",
+    description: "რესპონსიული კომპონენტური ვებ-აპლიკაციები React 18 & React Router-ით, RESTful ბექენდი Express.js + Mongoose (MongoDB)-ით და Python Flask-ით.",
+    tags: ["React 18", "Express.js", "MongoDB", "Mongoose", "Python Flask", "Tailwind CSS"]
   },
   {
     id: "hardware",
@@ -135,9 +136,9 @@ export const projects = [
 export const navItems = [
   { label: "მთავარი", path: "/", icon: "fa-solid fa-terminal" },
   { label: "ჩემ შესახებ", path: "/about", icon: "fa-regular fa-user" },
-  { label: "სპეციალიზაცია", path: "/skills", icon: "fa-solid fa-microchip" },
   { label: "პროექტები", path: "/projects", icon: "fa-solid fa-code-branch" },
   { label: "თანამშრომლები", path: "/employees", icon: "fa-solid fa-users-gear" },
-  { label: "სტატიები (API)", path: "/posts", icon: "fa-regular fa-newspaper" },
+  { label: "სტატიები", path: "/posts", icon: "fa-regular fa-newspaper" },
+  { label: "API სტუდიო", path: "/backend", icon: "fa-solid fa-database" },
   { label: "კონტაქტი", path: "/contact", icon: "fa-regular fa-envelope" }
 ];

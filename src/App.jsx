@@ -10,12 +10,13 @@ import SkillsPage from './pages/SkillsPage';
 import ProjectsPage from './pages/ProjectsPage';
 import EmployeesPage from './pages/EmployeesPage';
 import PostsPage from './pages/PostsPage';
+import BackendStudioPage from './pages/BackendStudioPage';
 import ContactPage from './pages/ContactPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /**
  * Root Application Component
- * Powered by React Router with multi-page routing
+ * Powered by React Router with multi-page routing & Express + MongoDB Backend Studio
  */
 export default function App() {
   return (
@@ -25,13 +26,9 @@ export default function App() {
       <div className="fixed inset-0 vignette-overlay pointer-events-none -z-10"></div>
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-80 bg-gradient-to-b from-cyan-500/[0.035] to-transparent pointer-events-none -z-10"></div>
 
-      {/* Automatically scroll to top on page navigation */}
       <ScrollToTop />
-
-      {/* Multi-Page Navigation Header */}
       <Navbar />
 
-      {/* Routed Main Content */}
       <main className="flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 w-full">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -40,12 +37,12 @@ export default function App() {
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/posts" element={<PostsPage />} />
+          <Route path="/backend" element={<BackendStudioPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
 
-      {/* Footer */}
       <Footer />
     </div>
   );

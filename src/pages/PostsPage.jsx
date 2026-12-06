@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import SectionHeader from '../components/SectionHeader';
 
 /**
@@ -6,7 +6,7 @@ import SectionHeader from '../components/SectionHeader';
  * Integrated with JSONPlaceholder API:
  * - GET /posts (All 100 posts)
  * - GET /posts/:id/comments (Interactive comments viewer)
- * - POST /posts (Create post with real HTTP 201 Created feedback)
+ * - POST /posts (Create post with unique client ID)
  * - Real-time keyword search by title and content
  */
 export default function PostsPage() {
@@ -18,17 +18,32 @@ export default function PostsPage() {
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
 
-  // New post modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
-  const showToast = (message) => {
+  const showToast = useCallback((message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast(message);
-    setTimeout(() => setToast(null), 3500);
-  };
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -49,7 +64,6 @@ export default function PostsPage() {
     fetchPosts();
   }, []);
 
-  // Fetch comments for a specific post
   const toggleComments = async (postId) => {
     if (activeCommentsPostId === postId) {
       setActiveCommentsPostId(null);
@@ -64,7 +78,7 @@ export default function PostsPage() {
       if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
       const data = await res.json();
       setComments(data);
-    } catch (err) {
+    } catch {
       setComments([]);
       showToast('კომენტარების ჩატვირთვა ვერ მოხერხდა');
     } finally {
@@ -72,7 +86,6 @@ export default function PostsPage() {
     }
   };
 
-  // Add post with POST /posts
   const handleCreatePost = async (e) => {
     e.preventDefault();
     if (!newTitle.trim() || !newBody.trim()) return;
@@ -83,31 +96,28 @@ export default function PostsPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: newTitle,
-          body: newBody,
+          title: newTitle.trim(),
+          body: newBody.trim(),
           userId: 1
         })
       });
 
       const created = await res.json();
-      const newPostItem = {
-        ...created,
-        id: created.id || Date.now()
-      };
-
-      setPosts((prev) => [newPostItem, ...prev]);
+      setPosts((prev) => {
+        const nextId = Math.max(100, ...prev.map((p) => Number(p.id) || 0)) + 1;
+        return [{ ...created, id: nextId }, ...prev];
+      });
       setIsModalOpen(false);
       setNewTitle('');
       setNewBody('');
       showToast(`სტატია წარმატებით გამოქვეყნდა (HTTP ${res.status} Created)`);
-    } catch (err) {
+    } catch {
       showToast('დამატება ვერ მოხერხდა');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Filter posts by search query (title or body)
   const filteredPosts = posts.filter((p) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;
@@ -116,7 +126,6 @@ export default function PostsPage() {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 animate-slide-down">
           <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-dark-900 border border-slate-700 text-xs sm:text-sm text-slate-100 shadow-2xl font-mono">
@@ -126,7 +135,6 @@ export default function PostsPage() {
         </div>
       )}
 
-      {/* Header */}
       <SectionHeader
         badge="JSONPlaceholder • /posts რესურსი"
         badgeColor="emerald"
@@ -153,7 +161,6 @@ export default function PostsPage() {
         }
       />
 
-      {/* Search Bar & Result Counter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
@@ -180,7 +187,6 @@ export default function PostsPage() {
         </div>
       </div>
 
-      {/* Loading State */}
       {loading && (
         <div className="py-20 text-center text-slate-400 space-y-3 bg-dark-900/40 rounded-2xl border border-slate-800/80 font-mono">
           <i className="fa-solid fa-circle-notch animate-spin text-2xl text-tech-emerald"></i>
@@ -188,7 +194,6 @@ export default function PostsPage() {
         </div>
       )}
 
-      {/* Error State */}
       {!loading && error && (
         <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-center space-y-3 font-mono text-xs">
           <i className="fa-solid fa-triangle-exclamation text-2xl text-rose-400"></i>
@@ -202,7 +207,6 @@ export default function PostsPage() {
         </div>
       )}
 
-      {/* Posts Grid */}
       {!loading && !error && filteredPosts.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           {filteredPosts.map((post) => {
@@ -228,7 +232,6 @@ export default function PostsPage() {
                   </p>
                 </div>
 
-                {/* Footer Controls */}
                 <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
                   <button
                     onClick={() => toggleComments(post.id)}
@@ -243,7 +246,6 @@ export default function PostsPage() {
                   </span>
                 </div>
 
-                {/* Comments Accordion */}
                 {isCommentsOpen && (
                   <div className="mt-4 pt-3 border-t border-slate-800/80 space-y-2.5 font-mono text-xs animate-fade-in">
                     <div className="flex items-center justify-between text-[11px] text-slate-400">
@@ -270,7 +272,6 @@ export default function PostsPage() {
         </div>
       )}
 
-      {/* Empty Search Result */}
       {!loading && !error && filteredPosts.length === 0 && (
         <div className="py-16 text-center text-slate-400 bg-dark-900/40 rounded-2xl border border-slate-800/80 font-mono text-xs">
           <i className="fa-regular fa-folder-open text-2xl text-slate-500 mb-2"></i>
@@ -278,10 +279,15 @@ export default function PostsPage() {
         </div>
       )}
 
-      {/* Create Post Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-dark-900 border border-slate-800 rounded-3xl max-w-md w-full shadow-2xl animate-fade-in overflow-hidden font-mono text-xs">
+        <div
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-dark-900 border border-slate-800 rounded-3xl max-w-md w-full shadow-2xl animate-fade-in overflow-hidden font-mono text-xs"
+          >
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">

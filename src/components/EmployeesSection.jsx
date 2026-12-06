@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import SectionHeader from './SectionHeader';
 import EmployeeCard from './EmployeeCard';
 
@@ -6,7 +6,7 @@ import EmployeeCard from './EmployeeCard';
  * Employees Section Component
  * Comprehensive JSONPlaceholder REST API integration:
  * - GET /users
- * - POST /users (Add employee modal with real HTTP 201 feedback)
+ * - POST /users (Add employee modal with real HTTP 201 feedback & unique ID)
  * - DELETE /users/:id (Remove employee with HTTP 200 feedback)
  * - GET /posts?userId=:id (User posts modal)
  */
@@ -16,15 +16,13 @@ export default function EmployeesSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Toast feedback state
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
-  // View Posts Modal state
   const [activePostsEmployee, setActivePostsEmployee] = useState(null);
   const [posts, setPosts] = useState([]);
   const [postsLoading, setPostsLoading] = useState(false);
 
-  // Add Employee Modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newEmployee, setNewEmployee] = useState({
     name: '',
@@ -35,10 +33,29 @@ export default function EmployeesSection() {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  const showToast = (message, type = 'success') => {
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
-  };
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Close open modals on Escape key
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActivePostsEmployee(null);
+        setIsAddModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const fetchEmployees = async () => {
     setLoading(true);
@@ -61,22 +78,19 @@ export default function EmployeesSection() {
     fetchEmployees();
   }, []);
 
-  // DELETE method
   const handleDelete = async (id) => {
     try {
       const res = await fetch(`https://jsonplaceholder.typicode.com/users/${id}`, {
-        method: 'DELETE',
+        method: 'DELETE'
       });
       setEmployees((prev) => prev.filter((emp) => emp.id !== id));
       showToast(`თანამშრომელი #${id} წარმატებით წაიშალა (HTTP ${res.status} OK)`, 'info');
-    } catch (err) {
-      // Fallback local deletion
+    } catch {
       setEmployees((prev) => prev.filter((emp) => emp.id !== id));
       showToast(`თანამშრომელი #${id} წაიშალა`, 'info');
     }
   };
 
-  // GET /posts?userId=:id
   const handleViewPosts = async (employee) => {
     setActivePostsEmployee(employee);
     setPostsLoading(true);
@@ -85,8 +99,8 @@ export default function EmployeesSection() {
       const res = await fetch(`https://jsonplaceholder.typicode.com/posts?userId=${employee.id}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setPosts(data.slice(0, 5)); // show top 5 posts
-    } catch (err) {
+      setPosts(data.slice(0, 5));
+    } catch {
       setPosts([]);
       showToast('პოსტების წამოღება ვერ მოხერხდა', 'error');
     } finally {
@@ -94,20 +108,19 @@ export default function EmployeesSection() {
     }
   };
 
-  // POST /users
   const handleAddSubmit = async (e) => {
     e.preventDefault();
-    if (!newEmployee.name || !newEmployee.email) return;
+    if (!newEmployee.name.trim() || !newEmployee.email.trim()) return;
 
     setSubmitting(true);
     try {
       const payload = {
-        name: newEmployee.name,
-        username: newEmployee.name.toLowerCase().replace(/\s+/g, '_'),
-        email: newEmployee.email,
-        phone: newEmployee.phone || '+995 555 000 000',
-        company: { name: newEmployee.companyName || 'Freelance' },
-        address: { city: newEmployee.city || 'Tbilisi' },
+        name: newEmployee.name.trim(),
+        username: newEmployee.name.trim().toLowerCase().replace(/\s+/g, '_'),
+        email: newEmployee.email.trim(),
+        phone: newEmployee.phone.trim() || '+995 555 000 000',
+        company: { name: newEmployee.companyName.trim() || 'Freelance' },
+        address: { city: newEmployee.city.trim() || 'Tbilisi' },
         website: 'example.com'
       };
 
@@ -117,18 +130,16 @@ export default function EmployeesSection() {
         body: JSON.stringify(payload)
       });
 
-      const created = await res.json();
-      // Ensure unique ID if API returns 11
-      const createdWithId = {
-        ...payload,
-        id: created.id || Date.now()
-      };
+      await res.json();
 
-      setEmployees((prev) => [createdWithId, ...prev]);
+      setEmployees((prev) => {
+        const nextId = Math.max(10, ...prev.map((item) => Number(item.id) || 0)) + 1;
+        return [{ ...payload, id: nextId }, ...prev];
+      });
       setIsAddModalOpen(false);
       setNewEmployee({ name: '', email: '', phone: '', companyName: '', city: '' });
       showToast(`ახალი თანამშრომელი დაემატა (HTTP ${res.status} Created)`, 'success');
-    } catch (err) {
+    } catch {
       showToast('დამატება ვერ მოხერხდა', 'error');
     } finally {
       setSubmitting(false);
@@ -147,7 +158,6 @@ export default function EmployeesSection() {
 
   return (
     <section id="employees" className="scroll-mt-24 space-y-6 sm:space-y-8 relative">
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 animate-slide-down">
           <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-dark-900 border border-slate-700 text-xs sm:text-sm text-slate-100 shadow-2xl font-mono">
@@ -183,7 +193,6 @@ export default function EmployeesSection() {
         }
       />
 
-      {/* Search Bar & Result Counter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
@@ -210,7 +219,6 @@ export default function EmployeesSection() {
         </div>
       </div>
 
-      {/* Loading State */}
       {loading && (
         <div className="py-16 text-center text-slate-400 space-y-3 bg-dark-900/40 rounded-2xl border border-slate-800/80">
           <i className="fa-solid fa-circle-notch animate-spin text-2xl text-tech-cyan"></i>
@@ -218,7 +226,6 @@ export default function EmployeesSection() {
         </div>
       )}
 
-      {/* Error State */}
       {!loading && error && (
         <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-center space-y-3 font-mono text-xs">
           <i className="fa-solid fa-triangle-exclamation text-2xl text-rose-400"></i>
@@ -232,7 +239,6 @@ export default function EmployeesSection() {
         </div>
       )}
 
-      {/* Employee Cards Grid */}
       {!loading && !error && filteredEmployees.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredEmployees.map((emp) => (
@@ -246,7 +252,6 @@ export default function EmployeesSection() {
         </div>
       )}
 
-      {/* Empty Search Result */}
       {!loading && !error && filteredEmployees.length === 0 && (
         <div className="py-12 text-center text-slate-400 bg-dark-900/40 rounded-2xl border border-slate-800/80 font-mono text-xs">
           <i className="fa-regular fa-folder-open text-2xl text-slate-500 mb-2"></i>
@@ -254,10 +259,15 @@ export default function EmployeesSection() {
         </div>
       )}
 
-      {/* Modal: View Employee Posts */}
       {activePostsEmployee && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-dark-900 border border-slate-800 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden">
+        <div
+          onClick={() => setActivePostsEmployee(null)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-dark-900 border border-slate-800 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden"
+          >
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -308,10 +318,15 @@ export default function EmployeesSection() {
         </div>
       )}
 
-      {/* Modal: Add New Employee (POST /users) */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-dark-900 border border-slate-800 rounded-3xl max-w-md w-full shadow-2xl animate-fade-in overflow-hidden">
+        <div
+          onClick={() => setIsAddModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-dark-900 border border-slate-800 rounded-3xl max-w-md w-full shadow-2xl animate-fade-in overflow-hidden"
+          >
             <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -332,7 +347,7 @@ export default function EmployeesSection() {
 
             <form onSubmit={handleAddSubmit} className="p-5 space-y-3.5 font-mono text-xs">
               <div>
-                <label className="block text-slate-300 mb-1">სახელი & გვარი *</label>
+                <label className="block text-slate-300 mb-1">სახელი &amp; გვარი *</label>
                 <input
                   type="text"
                   required

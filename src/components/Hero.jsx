@@ -18,7 +18,7 @@ export default function Hero() {
         <div className="hidden sm:flex items-center gap-3 text-slate-500">
           <span>HOST: void-linux</span>
           <span>&bull;</span>
-          <span>ROUTER: react-router</span>
+          <span>STACK: React + Express + MongoDB</span>
           <span>&bull;</span>
           <span className="text-tech-cyan">ONLINE</span>
         </div>
@@ -45,7 +45,7 @@ export default function Hero() {
           </p>
 
           <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl">
-            პორტფოლიო აღჭურვილია <strong>React Router</strong> მრავალგვერდიანი ნავიგაციით, ძებნის ფუნქციონალითა და JSONPlaceholder API რესურსებით.
+            სრული Full-Stack არქიტექტურა: <strong>React 18</strong> + <strong>React Router</strong> ფრონტენდი და <strong>Express 5 + MongoDB</strong> ბექენდი.
           </p>
 
           {/* Action Buttons */}
@@ -59,18 +59,18 @@ export default function Hero() {
             </Link>
 
             <Link
+              to="/backend"
+              className="px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-tech-emerald bg-dark-900 hover:bg-dark-850 border border-tech-emerald/30 transition-colors flex items-center gap-1.5"
+            >
+              <i className="fa-solid fa-database"></i>
+              <span>MongoDB API სტუდიო</span>
+            </Link>
+
+            <Link
               to="/about"
               className="px-5 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-slate-300 bg-dark-900 hover:bg-dark-850 border border-slate-700/80 hover:text-white transition-all"
             >
               ჩემ შესახებ
-            </Link>
-
-            <Link
-              to="/posts"
-              className="px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-tech-emerald bg-dark-900 hover:bg-dark-850 border border-tech-emerald/30 transition-colors flex items-center gap-1.5"
-            >
-              <i className="fa-regular fa-newspaper"></i>
-              <span>სტატიები (API)</span>
             </Link>
 
             <a
@@ -88,12 +88,11 @@ export default function Hero() {
         {/* Right Column: Technical Avatar Frame */}
         <div className="flex-shrink-0 relative group">
           <div className="relative bg-dark-900 p-3 sm:p-4 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
-            {/* Engineering Corner Accents */}
             <div className="absolute top-2 left-2 text-[10px] font-mono text-slate-600 select-none">
               [SRC]
             </div>
             <div className="absolute top-2 right-2 text-[10px] font-mono text-tech-emerald select-none">
-              VER: 3.0
+              VER: 4.0
             </div>
 
             <div className="relative mt-3 rounded-2xl overflow-hidden bg-dark-950 border border-slate-800/80">
