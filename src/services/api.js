@@ -1,9 +1,14 @@
+import axios from 'axios';
+
 const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
-const STORAGE_KEY = 'portfolio_api_url';
+const STORAGE_API_KEY = 'portfolio_api_url';
+const AUTH_TOKEN_KEY = 'auth_token';
+const AUTH_USER_KEY = 'auth_user';
+export const AUTH_STATE_CHANGE_EVENT = 'auth-state-change';
 
 export function getApiBaseUrl() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(STORAGE_API_KEY);
     return (saved || DEFAULT_API_URL).replace(/\/+$/, '');
   } catch {
     return DEFAULT_API_URL.replace(/\/+$/, '');
@@ -13,77 +18,137 @@ export function getApiBaseUrl() {
 export function setApiBaseUrl(url) {
   const normalized = (url || DEFAULT_API_URL).trim().replace(/\/+$/, '');
   try {
-    localStorage.setItem(STORAGE_KEY, normalized);
+    localStorage.setItem(STORAGE_API_KEY, normalized);
   } catch {
     // Ignore storage errors in restricted contexts
   }
   return normalized;
 }
 
-async function requestJson(path, options = {}, timeoutMs = 4000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
+export function getAuthToken() {
   try {
-    const res = await fetch(`${getApiBaseUrl()}${path}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers || {})
-      },
-      signal: controller.signal,
-      ...options
-    });
+    return localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const errMsg =
-        (Array.isArray(data.errors) && data.errors.join(', ')) ||
-        data.message ||
-        `HTTP Error ${res.status}`;
-      const error = new Error(errMsg);
-      error.status = res.status;
-      error.data = data;
-      throw error;
-    }
+export function getAuthUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
-    return { status: res.status, data };
-  } finally {
-    clearTimeout(timer);
+export function isAuthenticated() {
+  return Boolean(getAuthToken());
+}
+
+export function setAuthSession(token, user) {
+  try {
+    localStorage.setItem(AUTH_TOKEN_KEY, token);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user || null));
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new Event(AUTH_STATE_CHANGE_EVENT));
+}
+
+export function clearAuthSession() {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new Event(AUTH_STATE_CHANGE_EVENT));
+}
+
+// Axios instance for our Express + MongoDB Backend API
+export const apiClient = axios.create({
+  baseURL: getApiBaseUrl(),
+  timeout: 6000,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Attach dynamic baseURL and JWT Bearer token to every outgoing backend request
+apiClient.interceptors.request.use((config) => {
+  config.baseURL = getApiBaseUrl();
+  const token = getAuthToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+function formatAxiosError(err) {
+  const status = err?.response?.status;
+  const data = err?.response?.data;
+  const message =
+    (Array.isArray(data?.errors) && data.errors.join(', ')) ||
+    data?.message ||
+    err?.message ||
+    'ქსელის შეცდომა';
+  const normalized = new Error(message);
+  normalized.status = status;
+  normalized.data = data;
+  return normalized;
+}
+
+async function request(config) {
+  try {
+    const response = await apiClient.request(config);
+    return { status: response.status, data: response.data };
+  } catch (err) {
+    throw formatAxiosError(err);
   }
 }
 
 export const backendApi = {
-  getHealth: () => requestJson('/api/health', {}, 2500),
+  // Health & Seed
+  getHealth: () => request({ method: 'GET', url: '/api/health', timeout: 3000 }),
   seedDemo: (force = false) =>
-    requestJson(`/api/seed${force ? '?force=true' : ''}`, { method: 'POST' }, 6000),
+    request({ method: 'POST', url: `/api/seed${force ? '?force=true' : ''}`, timeout: 8000 }),
 
-  // Users
+  // Auth (Register / Login / Profile)
+  register: (payload) => request({ method: 'POST', url: '/api/auth/register', data: payload }),
+  login: (payload) => request({ method: 'POST', url: '/api/auth/login', data: payload }),
+  getMe: () => request({ method: 'GET', url: '/api/auth/me' }),
+
+  // Users CRUD
   getUsers: (search = '') =>
-    requestJson(`/api/users${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-  createUser: (payload) =>
-    requestJson('/api/users', { method: 'POST', body: JSON.stringify(payload) }),
+    request({
+      method: 'GET',
+      url: `/api/users${search ? `?search=${encodeURIComponent(search)}` : ''}`
+    }),
+  createUser: (payload) => request({ method: 'POST', url: '/api/users', data: payload }),
   updateUser: (id, payload, method = 'PATCH') =>
-    requestJson(`/api/users/${id}`, { method, body: JSON.stringify(payload) }),
-  deleteUser: (id) =>
-    requestJson(`/api/users/${id}`, { method: 'DELETE' }),
+    request({ method, url: `/api/users/${id}`, data: payload }),
+  deleteUser: (id) => request({ method: 'DELETE', url: `/api/users/${id}` }),
 
-  // Projects
+  // Projects CRUD
   getProjects: (search = '') =>
-    requestJson(`/api/projects${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-  createProject: (payload) =>
-    requestJson('/api/projects', { method: 'POST', body: JSON.stringify(payload) }),
+    request({
+      method: 'GET',
+      url: `/api/projects${search ? `?search=${encodeURIComponent(search)}` : ''}`
+    }),
+  createProject: (payload) => request({ method: 'POST', url: '/api/projects', data: payload }),
   updateProject: (id, payload, method = 'PATCH') =>
-    requestJson(`/api/projects/${id}`, { method, body: JSON.stringify(payload) }),
-  deleteProject: (id) =>
-    requestJson(`/api/projects/${id}`, { method: 'DELETE' }),
+    request({ method, url: `/api/projects/${id}`, data: payload }),
+  deleteProject: (id) => request({ method: 'DELETE', url: `/api/projects/${id}` }),
 
-  // Skills
+  // Skills CRUD
   getSkills: (search = '') =>
-    requestJson(`/api/skills${search ? `?search=${encodeURIComponent(search)}` : ''}`),
-  createSkill: (payload) =>
-    requestJson('/api/skills', { method: 'POST', body: JSON.stringify(payload) }),
+    request({
+      method: 'GET',
+      url: `/api/skills${search ? `?search=${encodeURIComponent(search)}` : ''}`
+    }),
+  createSkill: (payload) => request({ method: 'POST', url: '/api/skills', data: payload }),
   updateSkill: (id, payload, method = 'PATCH') =>
-    requestJson(`/api/skills/${id}`, { method, body: JSON.stringify(payload) }),
-  deleteSkill: (id) =>
-    requestJson(`/api/skills/${id}`, { method: 'DELETE' })
+    request({ method, url: `/api/skills/${id}`, data: payload }),
+  deleteSkill: (id) => request({ method: 'DELETE', url: `/api/skills/${id}` })
 };

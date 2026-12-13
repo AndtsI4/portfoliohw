@@ -11,17 +11,17 @@ import ProjectsPage from './pages/ProjectsPage';
 import EmployeesPage from './pages/EmployeesPage';
 import PostsPage from './pages/PostsPage';
 import BackendStudioPage from './pages/BackendStudioPage';
+import AuthPage from './pages/AuthPage';
 import ContactPage from './pages/ContactPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /**
  * Root Application Component
- * Powered by React Router with multi-page routing & Express + MongoDB Backend Studio
+ * Powered by React Router with multi-page routing, Axios, and JWT Auth
  */
 export default function App() {
   return (
     <div className="bg-dark-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-tech-cyan selection:text-dark-950 relative overflow-x-hidden">
-      {/* Precision Technical Engineering Background Pattern */}
       <div className="fixed inset-0 bg-tech-grid opacity-60 pointer-events-none -z-10"></div>
       <div className="fixed inset-0 vignette-overlay pointer-events-none -z-10"></div>
       <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-80 bg-gradient-to-b from-cyan-500/[0.035] to-transparent pointer-events-none -z-10"></div>
@@ -38,6 +38,7 @@ export default function App() {
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/backend" element={<BackendStudioPage />} />
+          <Route path="/auth" element={<AuthPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

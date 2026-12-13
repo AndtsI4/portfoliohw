@@ -3,29 +3,40 @@ import SectionHeader from './SectionHeader';
 import StatCard from './StatCard';
 import TerminalWidget from './TerminalWidget';
 import { personalInfo } from '../data/portfolioData';
-import { backendApi } from '../services/api';
+import { backendApi, isAuthenticated, AUTH_STATE_CHANGE_EVENT } from '../services/api';
 
 /**
  * About Section Component
- * Syncs primary developer profile from MongoDB /api/users when online, falling back gracefully
+ * Syncs primary developer profile from MongoDB /api/users when authenticated, falling back gracefully
  */
 export default function AboutSection() {
   const [liveUser, setLiveUser] = useState(null);
 
   useEffect(() => {
     let active = true;
-    backendApi
-      .getUsers()
-      .then(({ data }) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setLiveUser(data[0]);
-        }
-      })
-      .catch(() => {
-        // Fallback silently to local personalInfo
-      });
+
+    const loadUser = () => {
+      if (!isAuthenticated()) {
+        if (active) setLiveUser(null);
+        return;
+      }
+      backendApi
+        .getUsers()
+        .then(({ data }) => {
+          if (active && Array.isArray(data) && data.length > 0) {
+            setLiveUser(data[0]);
+          }
+        })
+        .catch(() => {
+          if (active) setLiveUser(null);
+        });
+    };
+
+    loadUser();
+    window.addEventListener(AUTH_STATE_CHANGE_EVENT, loadUser);
     return () => {
       active = false;
+      window.removeEventListener(AUTH_STATE_CHANGE_EVENT, loadUser);
     };
   }, []);
 
@@ -43,7 +54,6 @@ export default function AboutSection() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-        {/* Narrative & Bio */}
         <div className="lg:col-span-7 space-y-5">
           <div className="bg-dark-900/80 p-5 sm:p-6 rounded-2xl border border-slate-800/90 space-y-3 leading-relaxed text-sm sm:text-base text-slate-300">
             <p className="whitespace-pre-line">{bioText}</p>
@@ -63,11 +73,9 @@ export default function AboutSection() {
             </div>
           </div>
 
-          {/* Interactive Terminal Specs */}
           <TerminalWidget />
         </div>
 
-        {/* Stats Grid */}
         <div className="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
           {personalInfo.stats.map((stat, idx) => (
             <StatCard
@@ -79,7 +87,6 @@ export default function AboutSection() {
             />
           ))}
 
-          {/* GeoLab Status Box */}
           <div className="col-span-2 bg-dark-900/60 border border-slate-800/90 rounded-2xl p-4 text-xs font-mono text-slate-400 space-y-1">
             <div className="flex items-center justify-between text-slate-300 font-semibold">
               <span className="flex items-center gap-1.5 text-tech-cyan">
@@ -91,7 +98,7 @@ export default function AboutSection() {
               </span>
             </div>
             <p className="text-slate-400 pt-1">
-              პრაქტიკული ვებ-დეველოპმენტი: React Router, Express.js REST API, MongoDB &amp; Mongoose.
+              პრაქტიკული ვებ-დეველოპმენტი: React Router, Axios, Express.js, JWT Auth, MongoDB &amp; Mongoose.
             </p>
           </div>
         </div>

@@ -1,27 +1,36 @@
 import React from 'react';
 
 /**
- * Reusable Employee Card Component
- * Engineering layout with avatar initials, company info, external links, and action buttons
+ * Reusable User / Employee Card Component
+ * Displays user records fetched from Express + MongoDB backend (/api/users)
  */
-export default function EmployeeCard({ employee, onDelete, onViewPosts }) {
-  const { id, name, username, email, phone, website, company, address } = employee;
+export default function EmployeeCard({ employee, onEdit, onDelete }) {
+  const {
+    _id,
+    id,
+    name,
+    nameEn,
+    handle,
+    age,
+    position,
+    email,
+    location,
+    github,
+    academy,
+    bio
+  } = employee;
+
+  const docId = _id || id;
 
   const initials = name
     ? name
-      .split(' ')
-      .filter(Boolean)
-      .map((p) => p[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase()
+        .split(' ')
+        .filter(Boolean)
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
     : 'U';
-
-  const webUrl = website
-    ? website.startsWith('http://') || website.startsWith('https://')
-      ? website
-      : `https://${website}`
-    : null;
 
   return (
     <article className="group relative bg-dark-900/80 hover:bg-dark-850/95 border border-slate-800/90 hover:border-tech-cyan/40 rounded-2xl p-5 transition-all duration-300 card-hover-effect flex flex-col justify-between shadow-lg">
@@ -36,56 +45,73 @@ export default function EmployeeCard({ employee, onDelete, onViewPosts }) {
               <h3 className="text-sm sm:text-base font-bold text-white group-hover:text-tech-cyan transition-colors leading-tight">
                 {name}
               </h3>
-              <p className="text-xs text-slate-400 font-mono mt-0.5">
-                @{username || 'user'}
-              </p>
+              {(handle || nameEn) && (
+                <p className="text-xs text-slate-400 font-mono mt-0.5">
+                  {handle ? `@${handle}` : nameEn}
+                </p>
+              )}
             </div>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-dark-950 text-slate-400 border border-slate-800">
-            ID:{id}
-          </span>
+          {age !== undefined && age !== null && (
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-dark-950 text-slate-400 border border-slate-800">
+              {age} წ.
+            </span>
+          )}
         </div>
 
-        {/* Company & Role */}
-        {company && (
+        {/* Position & Academy */}
+        {position && (
           <div className="mb-3 px-3 py-2 rounded-xl bg-dark-950/70 border border-slate-800/80 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-300 font-medium">
+            <div className="flex items-center gap-1.5 text-slate-200 font-medium">
               <i className="fa-solid fa-briefcase text-[11px] text-tech-cyan"></i>
-              <span className="truncate">{company.name}</span>
+              <span className="truncate">{position}</span>
             </div>
-            {company.catchPhrase && (
-              <p className="text-[11px] text-slate-500 italic mt-0.5 truncate">
-                "{company.catchPhrase}"
+            {academy && (
+              <p className="text-[11px] text-slate-500 mt-0.5 truncate font-mono">
+                {academy}
               </p>
             )}
           </div>
         )}
 
-        {/* Contact info list */}
-        <div className="space-y-1.5 text-xs text-slate-400 font-mono py-1">
-          <div className="flex items-center gap-2">
-            <i className="fa-regular fa-envelope text-slate-500 w-3.5 text-center"></i>
-            <a
-              href={`mailto:${email}`}
-              className="hover:text-tech-cyan truncate transition-colors"
-            >
-              {email}
-            </a>
-          </div>
+        {bio && (
+          <p className="text-xs text-slate-400 leading-relaxed mb-3 line-clamp-2">
+            {bio}
+          </p>
+        )}
 
-          {phone && (
+        {/* Contact details */}
+        <div className="space-y-1.5 text-xs text-slate-400 font-mono py-1">
+          {email && (
             <div className="flex items-center gap-2">
-              <i className="fa-solid fa-phone text-slate-500 w-3.5 text-center"></i>
-              <span className="truncate text-slate-300">{phone}</span>
+              <i className="fa-regular fa-envelope text-slate-500 w-3.5 text-center"></i>
+              <a
+                href={`mailto:${email}`}
+                className="hover:text-tech-cyan truncate transition-colors"
+              >
+                {email}
+              </a>
             </div>
           )}
 
-          {address && (
+          {location && (
             <div className="flex items-center gap-2">
               <i className="fa-solid fa-location-dot text-slate-500 w-3.5 text-center"></i>
-              <span className="truncate text-slate-400">
-                {address.city}
-              </span>
+              <span className="truncate text-slate-300">{location}</span>
+            </div>
+          )}
+
+          {github && (
+            <div className="flex items-center gap-2">
+              <i className="fa-brands fa-github text-slate-500 w-3.5 text-center"></i>
+              <a
+                href={github}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-white truncate transition-colors"
+              >
+                {github.replace(/^https?:\/\//, '')}
+              </a>
             </div>
           )}
         </div>
@@ -93,41 +119,30 @@ export default function EmployeeCard({ employee, onDelete, onViewPosts }) {
 
       {/* Action Footer */}
       <div className="pt-3.5 mt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {onViewPosts && (
+        <span className="text-[10px] font-mono text-slate-500 truncate max-w-[140px]">
+          _id: {String(docId)}
+        </span>
+
+        <div className="flex items-center gap-1.5">
+          {onEdit && (
             <button
-              onClick={() => onViewPosts(employee)}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-dark-950 hover:bg-slate-800 text-tech-cyan border border-slate-800 hover:border-tech-cyan/40 transition-colors flex items-center gap-1.5"
-              title="თანამშრომლის პოსტების ნახვა"
+              onClick={() => onEdit(employee)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-tech-cyan hover:bg-slate-800/70 transition-colors"
+              title="რედაქტირება (PATCH)"
             >
-              <i className="fa-regular fa-newspaper text-[10px]"></i>
-              <span>პოსტები</span>
+              <i className="fa-regular fa-pen-to-square text-xs"></i>
             </button>
           )}
-
-          {webUrl && (
-            <a
-              href={webUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-[11px] font-mono text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
-              title="ვებსაიტი"
+          {onDelete && (
+            <button
+              onClick={() => onDelete(docId)}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              title="წაშლა (DELETE)"
             >
-              <i className="fa-solid fa-globe text-[10px]"></i>
-              <span className="hidden sm:inline truncate max-w-[80px]">{website}</span>
-            </a>
+              <i className="fa-regular fa-trash-can text-xs"></i>
+            </button>
           )}
         </div>
-
-        {onDelete && (
-          <button
-            onClick={() => onDelete(id)}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-            title="თანამშრომლის წაშლა (HTTP DELETE Demo)"
-          >
-            <i className="fa-regular fa-trash-can text-xs"></i>
-          </button>
-        )}
       </div>
     </article>
   );

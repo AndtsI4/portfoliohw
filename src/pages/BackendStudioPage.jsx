@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import SectionHeader from '../components/SectionHeader';
-import { backendApi, getApiBaseUrl, setApiBaseUrl } from '../services/api';
+import {
+  backendApi,
+  getApiBaseUrl,
+  setApiBaseUrl,
+  isAuthenticated,
+  AUTH_STATE_CHANGE_EVENT
+} from '../services/api';
 
 const RESOURCE_CONFIG = {
   users: {
@@ -41,12 +48,13 @@ const RESOURCE_CONFIG = {
 
 /**
  * Backend Studio Page (Route: "/backend")
- * Interactive Full-Stack CRUD control panel connected to Express 5 + MongoDB Backend
+ * Interactive Full-Stack CRUD control panel connected to Express 5 + MongoDB via Axios & JWT Auth
  */
 export default function BackendStudioPage() {
   const [apiUrlInput, setApiUrlInput] = useState(getApiBaseUrl);
   const [health, setHealth] = useState(null);
   const [healthError, setHealthError] = useState(null);
+  const [authed, setAuthed] = useState(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState('users');
   const [items, setItems] = useState([]);
@@ -55,9 +63,8 @@ export default function BackendStudioPage() {
   const [apiError, setApiError] = useState(null);
   const [lastLog, setLastLog] = useState(null);
 
-  // Create / Edit modal state
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit'
-  const [editMethod, setEditMethod] = useState('PATCH'); // 'PATCH' | 'PUT'
+  const [modalMode, setModalMode] = useState(null);
+  const [editMethod, setEditMethod] = useState('PATCH');
   const [editingId, setEditingId] = useState(null);
   const [formValues, setFormValues] = useState({});
   const [saving, setSaving] = useState(false);
@@ -77,7 +84,16 @@ export default function BackendStudioPage() {
     };
   }, []);
 
-  // Close modal on Escape
+  useEffect(() => {
+    const syncAuth = () => setAuthed(isAuthenticated());
+    window.addEventListener(AUTH_STATE_CHANGE_EVENT, syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener(AUTH_STATE_CHANGE_EVENT, syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setModalMode(null);
@@ -98,6 +114,12 @@ export default function BackendStudioPage() {
   }, []);
 
   const fetchItems = useCallback(async (tab = activeTab, query = search) => {
+    if (!isAuthenticated()) {
+      setItems([]);
+      setApiError(null);
+      return;
+    }
+
     setLoading(true);
     setApiError(null);
     const fetcher =
@@ -122,8 +144,12 @@ export default function BackendStudioPage() {
 
   useEffect(() => {
     fetchHealth();
-    fetchItems(activeTab, search);
-  }, [activeTab, fetchHealth, fetchItems, search]);
+    if (authed) {
+      fetchItems(activeTab, search);
+    } else {
+      setItems([]);
+    }
+  }, [authed, activeTab, fetchHealth, fetchItems, search]);
 
   const handleSaveApiUrl = (e) => {
     e.preventDefault();
@@ -131,7 +157,7 @@ export default function BackendStudioPage() {
     setApiUrlInput(updated);
     showToast(`API მისამართი განახლდა: ${updated}`);
     fetchHealth();
-    fetchItems(activeTab, search);
+    if (authed) fetchItems(activeTab, search);
   };
 
   const handleSeed = async (force = false) => {
@@ -245,11 +271,11 @@ export default function BackendStudioPage() {
       )}
 
       <SectionHeader
-        badge="Full-Stack • Express 5 + MongoDB"
+        badge="Axios + JWT • Express 5 + MongoDB"
         badgeColor="cyan"
         title="ბექენდ API სტუდიო (CRUD)"
         icon="fa-solid fa-database"
-        description="პირდაპირი კავშირი Node.js / Express.js ბექენდთან და MongoDB მონაცემთა ბაზასთან: GET, POST, PUT, PATCH, DELETE"
+        description="JWT ტოკენით დაცული Full-Stack მართვის პანელი MongoDB-ს სამივე კოლექციაზე (Users, Projects, Skills)"
       />
 
       {/* Server & MongoDB Connection Panel */}
@@ -312,7 +338,7 @@ export default function BackendStudioPage() {
           <button
             type="button"
             onClick={() => handleSeed(false)}
-            disabled={!health?.databaseConnected}
+            disabled={!health?.databaseConnected || !authed}
             className="px-3.5 py-2 rounded-xl bg-tech-emerald/20 hover:bg-tech-emerald/30 disabled:opacity-40 text-tech-emerald border border-tech-emerald/40 font-semibold transition-colors"
             title="ბაზის შევსება საწყისი მონაცემებით (POST /api/seed)"
           >
@@ -321,168 +347,186 @@ export default function BackendStudioPage() {
         </form>
       </div>
 
-      {/* Resource Tabs + Create & Search Controls */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-dark-900 border border-slate-800 font-mono text-xs">
-          {Object.entries(RESOURCE_CONFIG).map(([key, info]) => (
-            <button
-              key={key}
-              onClick={() => {
-                setActiveTab(key);
-                setSearch('');
-              }}
-              className={`px-3.5 py-2 rounded-lg transition-all ${
-                activeTab === key
-                  ? 'bg-tech-cyan text-dark-950 font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {info.shortLabel}
-            </button>
-          ))}
+      {/* JWT Auth Gate */}
+      {!authed ? (
+        <div className="p-8 rounded-2xl bg-dark-900/70 border border-tech-cyan/30 text-center space-y-4 font-mono">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-tech-cyan/10 border border-tech-cyan/30 text-tech-cyan flex items-center justify-center text-xl">
+            <i className="fa-solid fa-lock"></i>
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-sm sm:text-base font-bold text-white">
+              API სტუდიო დაცულია JWT ავტორიზაციით
+            </h3>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              მონაცემების წასაკითხად, დასამატებლად, შესაცვლელად და წასაშლელად გაიარეთ რეგისტრაცია ან ავტორიზაცია.
+            </p>
+          </div>
+          <Link
+            to="/auth"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-tech-cyan hover:bg-cyan-300 text-dark-950 font-bold text-xs transition-colors"
+          >
+            <i className="fa-solid fa-right-to-bracket"></i>
+            <span>შესვლა / რეგისტრაცია</span>
+          </Link>
         </div>
+      ) : (
+        <>
+          {/* Resource Tabs + Create & Search Controls */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-dark-900 border border-slate-800 font-mono text-xs">
+              {Object.entries(RESOURCE_CONFIG).map(([key, info]) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setActiveTab(key);
+                    setSearch('');
+                  }}
+                  className={`px-3.5 py-2 rounded-lg transition-all ${
+                    activeTab === key
+                      ? 'bg-tech-cyan text-dark-950 font-bold'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {info.shortLabel}
+                </button>
+              ))}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <div className="relative flex-1 sm:w-64">
-            <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={`ძებნა (${cfg.shortLabel})...`}
-              className="w-full bg-dark-900 border border-slate-800 focus:border-tech-cyan rounded-xl pl-8 pr-3 py-2 text-slate-200 outline-none"
-            />
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <div className="relative flex-1 sm:w-64">
+                <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={`ძებნა (${cfg.shortLabel})...`}
+                  className="w-full bg-dark-900 border border-slate-800 focus:border-tech-cyan rounded-xl pl-8 pr-3 py-2 text-slate-200 outline-none"
+                />
+              </div>
+
+              <button
+                onClick={openCreateModal}
+                disabled={!health?.databaseConnected}
+                className="px-4 py-2 rounded-xl bg-tech-cyan hover:bg-cyan-300 disabled:opacity-40 text-dark-950 font-bold transition-colors flex items-center gap-1.5"
+              >
+                <i className="fa-solid fa-plus text-[10px]"></i>
+                <span>დამატება (POST)</span>
+              </button>
+            </div>
           </div>
 
-          <button
-            onClick={openCreateModal}
-            disabled={!health?.databaseConnected}
-            className="px-4 py-2 rounded-xl bg-tech-cyan hover:bg-cyan-300 disabled:opacity-40 text-dark-950 font-bold transition-colors flex items-center gap-1.5"
-          >
-            <i className="fa-solid fa-plus text-[10px]"></i>
-            <span>დამატება (POST)</span>
-          </button>
-        </div>
-      </div>
+          {lastLog && (
+            <div className="px-4 py-2 rounded-xl bg-dark-950 border border-slate-800 font-mono text-[11px] text-tech-cyan flex items-center justify-between">
+              <span>&gt; {lastLog}</span>
+              <button
+                onClick={() => fetchItems(activeTab, search)}
+                className="text-slate-400 hover:text-white"
+                title="ხელახლა წაკითხვა"
+              >
+                <i className={`fa-solid fa-arrows-rotate ${loading ? 'animate-spin' : ''}`}></i>
+              </button>
+            </div>
+          )}
 
-      {/* Last HTTP Log */}
-      {lastLog && (
-        <div className="px-4 py-2 rounded-xl bg-dark-950 border border-slate-800 font-mono text-[11px] text-tech-cyan flex items-center justify-between">
-          <span>&gt; {lastLog}</span>
-          <button
-            onClick={() => fetchItems(activeTab, search)}
-            className="text-slate-400 hover:text-white"
-            title="ხელახლა წაკითხვა"
-          >
-            <i className={`fa-solid fa-arrows-rotate ${loading ? 'animate-spin' : ''}`}></i>
-          </button>
-        </div>
-      )}
+          {!loading && apiError && (
+            <div className="p-6 rounded-2xl bg-dark-900/60 border border-rose-500/30 text-center space-y-2 font-mono text-xs">
+              <i className="fa-solid fa-plug-circle-xmark text-2xl text-rose-400"></i>
+              <p className="text-rose-300">{apiError}</p>
+            </div>
+          )}
 
-      {/* Error / Offline Message */}
-      {!loading && apiError && (
-        <div className="p-6 rounded-2xl bg-dark-900/60 border border-rose-500/30 text-center space-y-2 font-mono text-xs">
-          <i className="fa-solid fa-plug-circle-xmark text-2xl text-rose-400"></i>
-          <p className="text-rose-300">{apiError}</p>
-          <p className="text-slate-400">
-            დარწმუნდით, რომ გაშვებულია <code className="text-slate-200">portfolio-backend</code> და <code className="text-slate-200">.env</code>-ში მითითებულია <code className="text-slate-200">MONGO_URI</code>.
-          </p>
-        </div>
-      )}
+          {loading && (
+            <div className="py-12 text-center text-slate-400 font-mono text-xs">
+              <i className="fa-solid fa-spinner animate-spin text-xl text-tech-cyan mr-2"></i>
+              იტვირთება MongoDB-დან (Axios)...
+            </div>
+          )}
 
-      {/* Loading */}
-      {loading && (
-        <div className="py-12 text-center text-slate-400 font-mono text-xs">
-          <i className="fa-solid fa-spinner animate-spin text-xl text-tech-cyan mr-2"></i>
-          იტვირთება MongoDB-დან...
-        </div>
-      )}
+          {!loading && !apiError && items.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {items.map((doc) => (
+                <article
+                  key={doc._id}
+                  className="bg-dark-900/80 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-3 shadow-lg"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 border-b border-slate-800/70 pb-2">
+                      <span>_id: {doc._id}</span>
+                      {doc.category && (
+                        <span className="px-2 py-0.5 rounded bg-dark-950 text-tech-emerald border border-tech-emerald/30">
+                          {doc.category}
+                        </span>
+                      )}
+                      {doc.level && (
+                        <span className="px-2 py-0.5 rounded bg-dark-950 text-tech-amber border border-tech-amber/30">
+                          {doc.level}
+                        </span>
+                      )}
+                    </div>
 
-      {/* Records Grid */}
-      {!loading && !apiError && items.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {items.map((doc) => (
-            <article
-              key={doc._id}
-              className="bg-dark-900/80 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-3 shadow-lg"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 border-b border-slate-800/70 pb-2">
-                  <span>_id: {doc._id}</span>
-                  {doc.category && (
-                    <span className="px-2 py-0.5 rounded bg-dark-950 text-tech-emerald border border-tech-emerald/30">
-                      {doc.category}
-                    </span>
-                  )}
-                  {doc.level && (
-                    <span className="px-2 py-0.5 rounded bg-dark-950 text-tech-amber border border-tech-amber/30">
-                      {doc.level}
-                    </span>
-                  )}
-                </div>
+                    <h3 className="text-base font-bold text-white">
+                      {doc.name || doc.title}
+                    </h3>
 
-                <h3 className="text-base font-bold text-white">
-                  {doc.name || doc.title}
-                </h3>
+                    {doc.position && (
+                      <p className="text-xs font-mono text-tech-cyan">{doc.position}</p>
+                    )}
 
-                {doc.position && (
-                  <p className="text-xs font-mono text-tech-cyan">{doc.position}</p>
-                )}
+                    {doc.description && (
+                      <p className="text-xs text-slate-300 leading-relaxed">{doc.description}</p>
+                    )}
 
-                {doc.description && (
-                  <p className="text-xs text-slate-300 leading-relaxed">{doc.description}</p>
-                )}
+                    {doc.email && (
+                      <p className="text-xs font-mono text-slate-400">{doc.email}</p>
+                    )}
 
-                {doc.email && (
-                  <p className="text-xs font-mono text-slate-400">{doc.email}</p>
-                )}
-
-                {(doc.technologies?.length > 0 || doc.tags?.length > 0) && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {(doc.technologies || doc.tags).map((t, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded bg-dark-950 border border-slate-800 text-[11px] font-mono text-slate-400"
-                      >
-                        {t}
-                      </span>
-                    ))}
+                    {(doc.technologies?.length > 0 || doc.tags?.length > 0) && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {(doc.technologies || doc.tags).map((t, i) => (
+                          <span
+                            key={i}
+                            className="px-2 py-0.5 rounded bg-dark-950 border border-slate-800 text-[11px] font-mono text-slate-400"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              <div className="pt-3 border-t border-slate-800/70 flex items-center justify-end gap-2 font-mono text-xs">
-                <button
-                  onClick={() => openEditModal(doc)}
-                  className="px-3 py-1.5 rounded-lg bg-dark-950 hover:bg-slate-800 text-tech-cyan border border-slate-800 transition-colors"
-                >
-                  <i className="fa-regular fa-pen-to-square mr-1.5"></i>
-                  PUT / PATCH
-                </button>
-                <button
-                  onClick={() => handleDelete(doc._id)}
-                  className="px-3 py-1.5 rounded-lg bg-dark-950 hover:bg-rose-950/50 text-rose-400 border border-slate-800 hover:border-rose-500/40 transition-colors"
-                >
-                  <i className="fa-regular fa-trash-can mr-1.5"></i>
-                  DELETE
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                  <div className="pt-3 border-t border-slate-800/70 flex items-center justify-end gap-2 font-mono text-xs">
+                    <button
+                      onClick={() => openEditModal(doc)}
+                      className="px-3 py-1.5 rounded-lg bg-dark-950 hover:bg-slate-800 text-tech-cyan border border-slate-800 transition-colors"
+                    >
+                      <i className="fa-regular fa-pen-to-square mr-1.5"></i>
+                      PUT / PATCH
+                    </button>
+                    <button
+                      onClick={() => handleDelete(doc._id)}
+                      className="px-3 py-1.5 rounded-lg bg-dark-950 hover:bg-rose-950/50 text-rose-400 border border-slate-800 hover:border-rose-500/40 transition-colors"
+                    >
+                      <i className="fa-regular fa-trash-can mr-1.5"></i>
+                      DELETE
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
 
-      {/* Empty State when connected */}
-      {!loading && !apiError && items.length === 0 && (
-        <div className="py-12 text-center bg-dark-900/40 border border-slate-800/80 rounded-2xl font-mono text-xs space-y-3">
-          <p className="text-slate-400">კოლექცია ცარიელია ({cfg.shortLabel})</p>
-          <button
-            onClick={() => handleSeed(false)}
-            className="px-4 py-2 rounded-xl bg-tech-emerald/20 text-tech-emerald border border-tech-emerald/40 font-semibold"
-          >
-            შეავსე დემო მონაცემებით (POST /api/seed)
-          </button>
-        </div>
+          {!loading && !apiError && items.length === 0 && (
+            <div className="py-12 text-center bg-dark-900/40 border border-slate-800/80 rounded-2xl font-mono text-xs space-y-3">
+              <p className="text-slate-400">კოლექცია ცარიელია ({cfg.shortLabel})</p>
+              <button
+                onClick={() => handleSeed(false)}
+                className="px-4 py-2 rounded-xl bg-tech-emerald/20 text-tech-emerald border border-tech-emerald/40 font-semibold"
+              >
+                შეავსე დემო მონაცემებით (POST /api/seed)
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* Modal: Create / Edit */}

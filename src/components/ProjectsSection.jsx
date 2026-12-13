@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import SectionHeader from './SectionHeader';
 import ProjectCard from './ProjectCard';
 import { projects as staticProjects } from '../data/portfolioData';
-import { backendApi } from '../services/api';
+import { backendApi, isAuthenticated, AUTH_STATE_CHANGE_EVENT } from '../services/api';
 
 const CATEGORY_IMAGE_MAP = {
   web: '/images/project1.svg',
@@ -10,9 +10,6 @@ const CATEGORY_IMAGE_MAP = {
   hardware: '/images/project3.svg'
 };
 
-/**
- * Normalizes a MongoDB project document into the ProjectCard display shape.
- */
 function normalizeProject(proj) {
   const category = (proj.category || 'web').toLowerCase();
   const techs = Array.isArray(proj.technologies) ? proj.technologies : [];
@@ -35,7 +32,7 @@ function normalizeProject(proj) {
 
 /**
  * Projects Section Component
- * Syncs live projects from the Express + MongoDB backend when online, with seamless static fallback
+ * Syncs live projects from Express + MongoDB (/api/projects) via Axios when authenticated
  */
 export default function ProjectsSection({ enableSearch = false }) {
   const [filter, setFilter] = useState('all');
@@ -45,19 +42,37 @@ export default function ProjectsSection({ enableSearch = false }) {
 
   useEffect(() => {
     let active = true;
-    backendApi
-      .getProjects()
-      .then(({ data }) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setProjectsList(data.map(normalizeProject));
-          setDataSource('mongodb');
+
+    const loadProjects = () => {
+      if (!isAuthenticated()) {
+        if (active) {
+          setProjectsList(staticProjects);
+          setDataSource('local');
         }
-      })
-      .catch(() => {
-        // Fallback silently to local portfolioData
-      });
+        return;
+      }
+
+      backendApi
+        .getProjects()
+        .then(({ data }) => {
+          if (active && Array.isArray(data) && data.length > 0) {
+            setProjectsList(data.map(normalizeProject));
+            setDataSource('mongodb');
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setProjectsList(staticProjects);
+            setDataSource('local');
+          }
+        });
+    };
+
+    loadProjects();
+    window.addEventListener(AUTH_STATE_CHANGE_EVENT, loadProjects);
     return () => {
       active = false;
+      window.removeEventListener(AUTH_STATE_CHANGE_EVENT, loadProjects);
     };
   }, []);
 
@@ -99,10 +114,11 @@ export default function ProjectsSection({ enableSearch = false }) {
                 <button
                   key={cat.id}
                   onClick={() => setFilter(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 ${filter === cat.id
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 ${
+                    filter === cat.id
                       ? 'bg-tech-emerald/20 text-tech-emerald border border-tech-emerald/40 font-semibold'
                       : 'text-slate-400 hover:text-slate-200'
-                    }`}
+                  }`}
                 >
                   <span>{cat.label}</span>
                   <span className="text-[10px] opacity-70 px-1 py-0.2 rounded bg-dark-950">
@@ -136,7 +152,6 @@ export default function ProjectsSection({ enableSearch = false }) {
         </div>
       )}
 
-      {/* Render Project Cards */}
       <div className="space-y-6 sm:space-y-8">
         {filteredProjects.map((project) => (
           <ProjectCard key={project.id} project={project} />

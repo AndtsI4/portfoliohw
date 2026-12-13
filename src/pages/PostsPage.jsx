@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import axios from 'axios';
 import SectionHeader from '../components/SectionHeader';
 
+const jsonPlaceholderClient = axios.create({
+  baseURL: 'https://jsonplaceholder.typicode.com',
+  timeout: 6000
+});
+
 /**
- * Posts Page Component (Dedicated Multi-Page Route /posts)
- * Integrated with JSONPlaceholder API:
- * - GET /posts (All 100 posts)
- * - GET /posts/:id/comments (Interactive comments viewer)
- * - POST /posts (Create post with unique client ID)
- * - Real-time keyword search by title and content
+ * Posts Page Component (Route: "/posts")
+ * Uses Axios to interact with JSONPlaceholder /posts & /comments endpoints
  */
 export default function PostsPage() {
   const [posts, setPosts] = useState([]);
@@ -49,10 +51,8 @@ export default function PostsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('https://jsonplaceholder.typicode.com/posts');
-      if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
-      const data = await res.json();
-      setPosts(data);
+      const res = await jsonPlaceholderClient.get('/posts');
+      setPosts(res.data);
     } catch (err) {
       setError(err.message || 'სტატიების ჩატვირთვა ვერ მოხერხდა');
     } finally {
@@ -74,10 +74,8 @@ export default function PostsPage() {
     setActiveCommentsPostId(postId);
     setCommentsLoading(true);
     try {
-      const res = await fetch(`https://jsonplaceholder.typicode.com/posts/${postId}/comments`);
-      if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
-      const data = await res.json();
-      setComments(data);
+      const res = await jsonPlaceholderClient.get(`/posts/${postId}/comments`);
+      setComments(res.data);
     } catch {
       setComments([]);
       showToast('კომენტარების ჩატვირთვა ვერ მოხერხდა');
@@ -92,20 +90,15 @@ export default function PostsPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('https://jsonplaceholder.typicode.com/posts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          body: newBody.trim(),
-          userId: 1
-        })
+      const res = await jsonPlaceholderClient.post('/posts', {
+        title: newTitle.trim(),
+        body: newBody.trim(),
+        userId: 1
       });
 
-      const created = await res.json();
       setPosts((prev) => {
         const nextId = Math.max(100, ...prev.map((p) => Number(p.id) || 0)) + 1;
-        return [{ ...created, id: nextId }, ...prev];
+        return [{ ...res.data, id: nextId }, ...prev];
       });
       setIsModalOpen(false);
       setNewTitle('');
@@ -136,11 +129,11 @@ export default function PostsPage() {
       )}
 
       <SectionHeader
-        badge="JSONPlaceholder • /posts რესურსი"
+        badge="Axios • JSONPlaceholder /posts"
         badgeColor="emerald"
         title="ტექნიკური სტატიები & ჩანაწერები"
         icon="fa-regular fa-newspaper"
-        description="მონაცემები დინამიურად იტვირთება https://jsonplaceholder.typicode.com/posts ენდფოინთიდან ძებნისა და კომენტარების მხარდაჭერით"
+        description="მონაცემები დინამიურად იტვირთება Axios-ით https://jsonplaceholder.typicode.com/posts ენდფოინთიდან"
         action={
           <div className="flex items-center gap-2">
             <button
@@ -190,7 +183,7 @@ export default function PostsPage() {
       {loading && (
         <div className="py-20 text-center text-slate-400 space-y-3 bg-dark-900/40 rounded-2xl border border-slate-800/80 font-mono">
           <i className="fa-solid fa-circle-notch animate-spin text-2xl text-tech-emerald"></i>
-          <p className="text-xs sm:text-sm">სტატიები იტვირთება JSONPlaceholder-დან...</p>
+          <p className="text-xs sm:text-sm">სტატიები იტვირთება Axios-ით...</p>
         </div>
       )}
 
@@ -241,9 +234,7 @@ export default function PostsPage() {
                     <span>{isCommentsOpen ? 'კომენტარების დამალვა' : 'კომენტარები (GET /comments)'}</span>
                   </button>
 
-                  <span className="text-[10px] text-slate-500">
-                    JSONPlaceholder
-                  </span>
+                  <span className="text-[10px] text-slate-500">Axios REST</span>
                 </div>
 
                 {isCommentsOpen && (
@@ -259,9 +250,7 @@ export default function PostsPage() {
                           <span className="font-semibold truncate max-w-[200px]">{c.name}</span>
                           <span className="text-slate-500 text-[10px]">{c.email}</span>
                         </div>
-                        <p className="text-slate-300 font-sans leading-relaxed">
-                          {c.body}
-                        </p>
+                        <p className="text-slate-300 font-sans leading-relaxed">{c.body}</p>
                       </div>
                     ))}
                   </div>
@@ -294,9 +283,7 @@ export default function PostsPage() {
                   <i className="fa-regular fa-paper-plane text-tech-emerald"></i>
                   <span>ახალი სტატიის დამატება</span>
                 </h3>
-                <span className="text-[11px] text-slate-500">
-                  HTTP POST /posts (JSONPlaceholder)
-                </span>
+                <span className="text-[11px] text-slate-500">Axios POST /posts</span>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}

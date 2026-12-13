@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import SectionHeader from './SectionHeader';
 import SkillCard from './SkillCard';
 import { specializations as staticSpecializations } from '../data/portfolioData';
-import { backendApi } from '../services/api';
+import { backendApi, isAuthenticated, AUTH_STATE_CHANGE_EVENT } from '../services/api';
 
 const ICON_PRESETS = {
   cpp: { iconText: 'C++', iconColor: 'cyan' },
@@ -27,7 +27,7 @@ function normalizeSkill(skill, idx) {
 
 /**
  * Specializations / Technical Domains Section
- * Syncs with MongoDB /api/skills when backend is live, falling back gracefully to local data
+ * Syncs with MongoDB /api/skills via Axios when authenticated, falling back gracefully
  */
 export default function Specializations() {
   const [skillsList, setSkillsList] = useState(staticSpecializations);
@@ -35,19 +35,37 @@ export default function Specializations() {
 
   useEffect(() => {
     let active = true;
-    backendApi
-      .getSkills()
-      .then(({ data }) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setSkillsList(data.map(normalizeSkill));
-          setIsMongoLive(true);
+
+    const loadSkills = () => {
+      if (!isAuthenticated()) {
+        if (active) {
+          setSkillsList(staticSpecializations);
+          setIsMongoLive(false);
         }
-      })
-      .catch(() => {
-        // Keep static specializations if backend is offline
-      });
+        return;
+      }
+
+      backendApi
+        .getSkills()
+        .then(({ data }) => {
+          if (active && Array.isArray(data) && data.length > 0) {
+            setSkillsList(data.map(normalizeSkill));
+            setIsMongoLive(true);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setSkillsList(staticSpecializations);
+            setIsMongoLive(false);
+          }
+        });
+    };
+
+    loadSkills();
+    window.addEventListener(AUTH_STATE_CHANGE_EVENT, loadSkills);
     return () => {
       active = false;
+      window.removeEventListener(AUTH_STATE_CHANGE_EVENT, loadSkills);
     };
   }, []);
 

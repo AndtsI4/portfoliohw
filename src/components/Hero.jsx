@@ -9,7 +9,6 @@ import { personalInfo } from '../data/portfolioData';
 export default function Hero() {
   return (
     <section id="hero" className="pt-2 sm:pt-6 space-y-8">
-      {/* Top Technical Status Banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono pb-2 border-b border-slate-800/80 text-slate-400">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-tech-emerald animate-pulse"></span>
@@ -18,14 +17,13 @@ export default function Hero() {
         <div className="hidden sm:flex items-center gap-3 text-slate-500">
           <span>HOST: void-linux</span>
           <span>&bull;</span>
-          <span>STACK: React + Express + MongoDB</span>
+          <span>STACK: React + Axios + Express + JWT + MongoDB</span>
           <span>&bull;</span>
           <span className="text-tech-cyan">ONLINE</span>
         </div>
       </div>
 
       <div className="flex flex-col-reverse lg:flex-row items-center justify-between gap-8 lg:gap-14">
-        {/* Left Column: Intro & Bio */}
         <div className="flex-1 space-y-5 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-dark-900 border border-slate-800 text-xs font-mono text-tech-cyan">
             <span>&gt; andria_tsitsishvili:~$</span>
@@ -45,10 +43,9 @@ export default function Hero() {
           </p>
 
           <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xl">
-            სრული Full-Stack არქიტექტურა: <strong>React 18</strong> + <strong>React Router</strong> ფრონტენდი და <strong>Express 5 + MongoDB</strong> ბექენდი.
+            სრული Full-Stack არქიტექტურა: <strong>React 18</strong> + <strong>Axios</strong> + <strong>JWT Auth</strong> და <strong>Express 5 + MongoDB</strong> ბექენდი.
           </p>
 
-          {/* Action Buttons */}
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
             <Link
               to="/projects"
@@ -59,18 +56,19 @@ export default function Hero() {
             </Link>
 
             <Link
-              to="/backend"
+              to="/auth"
               className="px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-tech-emerald bg-dark-900 hover:bg-dark-850 border border-tech-emerald/30 transition-colors flex items-center gap-1.5"
             >
-              <i className="fa-solid fa-database"></i>
-              <span>MongoDB API სტუდიო</span>
+              <i className="fa-solid fa-shield-halved"></i>
+              <span>ავტორიზაცია (JWT)</span>
             </Link>
 
             <Link
-              to="/about"
-              className="px-5 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-slate-300 bg-dark-900 hover:bg-dark-850 border border-slate-700/80 hover:text-white transition-all"
+              to="/backend"
+              className="px-5 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-slate-300 bg-dark-900 hover:bg-dark-850 border border-slate-700/80 hover:text-white transition-all flex items-center gap-1.5"
             >
-              ჩემ შესახებ
+              <i className="fa-solid fa-database text-xs"></i>
+              <span>API სტუდიო</span>
             </Link>
 
             <a
@@ -85,14 +83,13 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* Right Column: Technical Avatar Frame */}
         <div className="flex-shrink-0 relative group">
           <div className="relative bg-dark-900 p-3 sm:p-4 rounded-3xl border border-slate-800 shadow-2xl overflow-hidden">
             <div className="absolute top-2 left-2 text-[10px] font-mono text-slate-600 select-none">
               [SRC]
             </div>
             <div className="absolute top-2 right-2 text-[10px] font-mono text-tech-emerald select-none">
-              VER: 4.0
+              VER: 5.0
             </div>
 
             <div className="relative mt-3 rounded-2xl overflow-hidden bg-dark-950 border border-slate-800/80">
