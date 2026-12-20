@@ -68,8 +68,8 @@ export default function Navbar() {
         </div>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:block">
-          <ul className="flex items-center gap-1">
+        <nav className="hidden xl:block">
+          <ul className="flex items-center gap-0.5">
             {navItems.map((item) => (
               <li key={item.path}>
                 <NavLink
@@ -92,7 +92,7 @@ export default function Navbar() {
         </nav>
 
         {/* Auth Action & Mobile Burger */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-shrink-0">
           {hasToken ? (
             <div className="hidden sm:flex items-center gap-1.5 font-mono text-xs">
               <Link
@@ -116,7 +116,7 @@ export default function Navbar() {
             <NavLink
               to="/auth"
               className={({ isActive }) =>
-                `hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors border ${
+                `hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-colors border whitespace-nowrap ${
                   isActive
                     ? 'bg-tech-cyan text-dark-950 border-tech-cyan font-bold'
                     : 'bg-dark-900 text-tech-cyan border-tech-cyan/40 hover:bg-tech-cyan/15'
@@ -132,7 +132,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center p-2 rounded-xl text-slate-300 hover:text-white bg-dark-900 border border-slate-800 focus:outline-none focus:ring-1 focus:ring-tech-cyan transition-colors"
+            className="xl:hidden inline-flex items-center justify-center p-2 rounded-xl text-slate-300 hover:text-white bg-dark-900 border border-slate-800 focus:outline-none focus:ring-1 focus:ring-tech-cyan transition-colors"
             aria-label={mobileMenuOpen ? 'მენიუს დახურვა' : 'მენიუს გახსნა'}
             aria-expanded={mobileMenuOpen}
           >
@@ -147,7 +147,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Dropdown */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-800 bg-dark-950/95 backdrop-blur-xl px-4 py-3 space-y-2 animate-slide-down">
+        <div className="xl:hidden border-t border-slate-800 bg-dark-950/95 backdrop-blur-xl px-4 py-3 space-y-2 animate-slide-down">
           <ul className="flex flex-col space-y-1 text-xs font-mono text-slate-300">
             {navItems.map((item) => (
               <li key={item.path}>

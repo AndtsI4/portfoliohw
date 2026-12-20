@@ -5,6 +5,8 @@ import {
   backendApi,
   getApiBaseUrl,
   setApiBaseUrl,
+  PROD_API_URL,
+  LOCAL_API_URL,
   isAuthenticated,
   AUTH_STATE_CHANGE_EVENT
 } from '../services/api';
@@ -343,30 +345,69 @@ export default function BackendStudioPage() {
           )}
         </div>
 
-        <form onSubmit={handleSaveApiUrl} className="lg:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-end">
-          <input
-            type="url"
-            value={apiUrlInput}
-            onChange={(e) => setApiUrlInput(e.target.value)}
-            placeholder="http://localhost:3001"
-            className="flex-1 bg-dark-950 border border-slate-800 focus:border-tech-cyan rounded-xl px-3 py-2 text-slate-200 outline-none"
-          />
-          <button
-            type="submit"
-            className="px-3.5 py-2 rounded-xl bg-dark-950 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors"
-          >
-            შეერთება
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSeed(false)}
-            disabled={!health?.databaseConnected || !authed}
-            className="px-3.5 py-2 rounded-xl bg-tech-emerald/20 hover:bg-tech-emerald/30 disabled:opacity-40 text-tech-emerald border border-tech-emerald/40 font-semibold transition-colors"
-            title="ბაზის შევსება საწყისი მონაცემებით (POST /api/seed)"
-          >
-            Seed Demo
-          </button>
-        </form>
+        <div className="lg:col-span-7 space-y-2">
+          <form onSubmit={handleSaveApiUrl} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-end">
+            <input
+              type="url"
+              value={apiUrlInput}
+              onChange={(e) => setApiUrlInput(e.target.value)}
+              placeholder={PROD_API_URL}
+              className="flex-1 bg-dark-950 border border-slate-800 focus:border-tech-cyan rounded-xl px-3 py-2 text-slate-200 outline-none"
+            />
+            <button
+              type="submit"
+              className="px-3.5 py-2 rounded-xl bg-dark-950 hover:bg-slate-800 border border-slate-700 text-slate-200 transition-colors"
+            >
+              შეერთება
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSeed(false)}
+              disabled={!health?.databaseConnected || !authed}
+              className="px-3.5 py-2 rounded-xl bg-tech-emerald/20 hover:bg-tech-emerald/30 disabled:opacity-40 text-tech-emerald border border-tech-emerald/40 font-semibold transition-colors"
+              title="ბაზის შევსება საწყისი მონაცემებით (POST /api/seed)"
+            >
+              Seed Demo
+            </button>
+          </form>
+          <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-400">
+            <span>სწრაფი გადართვა:</span>
+            <button
+              type="button"
+              onClick={() => {
+                const u = setApiBaseUrl(PROD_API_URL);
+                setApiUrlInput(u);
+                showToast(`API მისამართი განახლდა: ${u}`);
+                fetchHealth();
+                if (authed) fetchItems(activeTab, search);
+              }}
+              className={`px-2 py-0.5 rounded border transition-colors ${
+                apiUrlInput === PROD_API_URL
+                  ? 'border-tech-cyan/50 text-tech-cyan bg-tech-cyan/10'
+                  : 'border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              Render Live
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const u = setApiBaseUrl(LOCAL_API_URL);
+                setApiUrlInput(u);
+                showToast(`API მისამართი განახლდა: ${u}`);
+                fetchHealth();
+                if (authed) fetchItems(activeTab, search);
+              }}
+              className={`px-2 py-0.5 rounded border transition-colors ${
+                apiUrlInput === LOCAL_API_URL
+                  ? 'border-tech-cyan/50 text-tech-cyan bg-tech-cyan/10'
+                  : 'border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              Localhost:3001
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* JWT Auth Gate */}

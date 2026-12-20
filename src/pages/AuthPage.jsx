@@ -9,6 +9,8 @@ import {
   clearAuthSession,
   getApiBaseUrl,
   setApiBaseUrl,
+  PROD_API_URL,
+  LOCAL_API_URL,
   AUTH_STATE_CHANGE_EVENT
 } from '../services/api';
 
@@ -279,24 +281,53 @@ export default function AuthPage() {
       )}
 
       {/* Backend Endpoint Configuration */}
-      <form
-        onSubmit={handleSaveApiUrl}
-        className="bg-dark-900/50 border border-slate-800/80 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 font-mono text-xs"
-      >
-        <span className="text-slate-400 flex-shrink-0">Backend URL:</span>
-        <input
-          type="url"
-          value={apiUrl}
-          onChange={(e) => setApiUrl(e.target.value)}
-          className="flex-1 bg-dark-950 border border-slate-800 focus:border-tech-cyan rounded-xl px-3 py-1.5 text-slate-200 outline-none"
-        />
-        <button
-          type="submit"
-          className="px-3.5 py-1.5 rounded-xl bg-dark-950 hover:bg-slate-800 border border-slate-700 text-slate-200"
+      <div className="bg-dark-900/50 border border-slate-800/80 rounded-2xl p-4 space-y-2 font-mono text-xs">
+        <form
+          onSubmit={handleSaveApiUrl}
+          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
         >
-          შენახვა
-        </button>
-      </form>
+          <span className="text-slate-400 flex-shrink-0">Backend URL:</span>
+          <input
+            type="url"
+            value={apiUrl}
+            onChange={(e) => setApiUrl(e.target.value)}
+            className="flex-1 bg-dark-950 border border-slate-800 focus:border-tech-cyan rounded-xl px-3 py-1.5 text-slate-200 outline-none"
+          />
+          <button
+            type="submit"
+            className="px-3.5 py-1.5 rounded-xl bg-dark-950 hover:bg-slate-800 border border-slate-700 text-slate-200"
+          >
+            შენახვა
+          </button>
+        </form>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const u = setApiBaseUrl(PROD_API_URL);
+                setApiUrl(u);
+                setSuccess(`ბექენდის მისამართი შეინახა: ${u}`);
+              }}
+              className="px-2 py-0.5 rounded border border-slate-800 hover:border-tech-cyan/50 hover:text-tech-cyan transition-colors"
+            >
+              Render Live
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const u = setApiBaseUrl(LOCAL_API_URL);
+                setApiUrl(u);
+                setSuccess(`ბექენდის მისამართი შეინახა: ${u}`);
+              }}
+              className="px-2 py-0.5 rounded border border-slate-800 hover:border-tech-cyan/50 hover:text-tech-cyan transition-colors"
+            >
+              Localhost:3001
+            </button>
+          </div>
+          <span>Render უფასო სერვერი პირველ მოთხოვნაზე შეიძლება ~30 წმ-ში გაიღვიძოს.</span>
+        </div>
+      </div>
     </div>
   );
 }

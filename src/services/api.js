@@ -1,17 +1,35 @@
 import axios from 'axios';
 
-const DEFAULT_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+export const PROD_API_URL = 'https://portfoliohwbackendupdate.onrender.com';
+export const LOCAL_API_URL = 'http://localhost:3001';
+
+const isLocalHost =
+  typeof window !== 'undefined' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+const DEFAULT_API_URL = (
+  import.meta.env.VITE_API_URL || (isLocalHost ? LOCAL_API_URL : PROD_API_URL)
+).replace(/\/+$/, '');
+
 const STORAGE_API_KEY = 'portfolio_api_url';
 const AUTH_TOKEN_KEY = 'auth_token';
 const AUTH_USER_KEY = 'auth_user';
 export const AUTH_STATE_CHANGE_EVENT = 'auth-state-change';
 
+function isStaleLocalUrlOnRemoteHost(url) {
+  if (isLocalHost || !url) return false;
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(url.trim());
+}
+
 export function getApiBaseUrl() {
   try {
     const saved = localStorage.getItem(STORAGE_API_KEY);
-    return (saved || DEFAULT_API_URL).replace(/\/+$/, '');
+    if (saved && !isStaleLocalUrlOnRemoteHost(saved)) {
+      return saved.replace(/\/+$/, '');
+    }
+    return DEFAULT_API_URL;
   } catch {
-    return DEFAULT_API_URL.replace(/\/+$/, '');
+    return DEFAULT_API_URL;
   }
 }
 
@@ -23,6 +41,15 @@ export function setApiBaseUrl(url) {
     // Ignore storage errors in restricted contexts
   }
   return normalized;
+}
+
+export function resetApiBaseUrl() {
+  try {
+    localStorage.removeItem(STORAGE_API_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  return DEFAULT_API_URL;
 }
 
 export function getAuthToken() {
@@ -69,7 +96,7 @@ export function clearAuthSession() {
 // Axios instance for our Express + MongoDB Backend API
 export const apiClient = axios.create({
   baseURL: getApiBaseUrl(),
-  timeout: 6000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -91,7 +118,7 @@ function formatAxiosError(err) {
   const message =
     (Array.isArray(data?.errors) && data.errors.join(', ')) ||
     data?.message ||
-    err?.message ||
+    (err?.code === 'ECONNABORTED' ? 'სერვერის პასუხი დაგვიანდა (სცადეთ ხელახლა)' : err?.message) ||
     'ქსელის შეცდომა';
   const normalized = new Error(message);
   normalized.status = status;
@@ -113,10 +140,10 @@ async function request(config) {
 }
 
 export const backendApi = {
-  // Health & Seed
-  getHealth: () => request({ method: 'GET', url: '/api/health', timeout: 3000 }),
+  // Health & Seed (longer timeout so Render free tier can wake up cleanly)
+  getHealth: () => request({ method: 'GET', url: '/api/health', timeout: 12000 }),
   seedDemo: (force = false) =>
-    request({ method: 'POST', url: `/api/seed${force ? '?force=true' : ''}`, timeout: 8000 }),
+    request({ method: 'POST', url: `/api/seed${force ? '?force=true' : ''}`, timeout: 12000 }),
 
   // Auth (Register / Login / Profile)
   register: (payload) => request({ method: 'POST', url: '/api/auth/register', data: payload }),
@@ -158,7 +185,7 @@ export const backendApi = {
 
   // Gemini AI (@google/genai)
   generateDescription: (payload) =>
-    request({ method: 'POST', url: '/api/ai/generate-description', data: payload, timeout: 15000 }),
+    request({ method: 'POST', url: '/api/ai/generate-description', data: payload, timeout: 25000 }),
   askAi: (payload) =>
-    request({ method: 'POST', url: '/api/ai/chat', data: payload, timeout: 20000 })
+    request({ method: 'POST', url: '/api/ai/chat', data: payload, timeout: 30000 })
 };
