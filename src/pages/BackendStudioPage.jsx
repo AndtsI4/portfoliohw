@@ -68,6 +68,7 @@ export default function BackendStudioPage() {
   const [editingId, setEditingId] = useState(null);
   const [formValues, setFormValues] = useState({});
   const [saving, setSaving] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
 
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
@@ -232,6 +233,27 @@ export default function BackendStudioPage() {
       showToast(err.message || 'ოპერაცია ვერ შესრულდა', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAiGenerateDescription = async () => {
+    const titleVal = (formValues.title || '').trim();
+    if (!titleVal) {
+      showToast('ჯერ შეიყვანეთ სათაური (title)', 'error');
+      return;
+    }
+    setAiGenerating(true);
+    try {
+      const { data } = await backendApi.generateDescription({
+        title: titleVal,
+        type: activeTab === 'skills' ? 'skill' : 'project'
+      });
+      setFormValues((prev) => ({ ...prev, description: data.description }));
+      showToast('აღწერა დაგენერირდა Gemini AI-ით!');
+    } catch (err) {
+      showToast(err.message || 'AI გენერაცია ვერ მოხერხდა', 'error');
+    } finally {
+      setAiGenerating(false);
     }
   };
 
@@ -429,9 +451,16 @@ export default function BackendStudioPage() {
           )}
 
           {!loading && apiError && (
-            <div className="p-6 rounded-2xl bg-dark-900/60 border border-rose-500/30 text-center space-y-2 font-mono text-xs">
-              <i className="fa-solid fa-plug-circle-xmark text-2xl text-rose-400"></i>
+            <div className="p-6 rounded-2xl bg-dark-900/60 border border-rose-500/30 text-center space-y-3 font-mono text-xs">
+              <i className="fa-solid fa-lock text-2xl text-rose-400"></i>
               <p className="text-rose-300">{apiError}</p>
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tech-cyan hover:bg-cyan-300 text-dark-950 font-bold text-xs transition-colors"
+              >
+                <i className="fa-solid fa-right-to-bracket"></i>
+                <span>ავტორიზაცია / რეგისტრაცია</span>
+              </Link>
             </div>
           )}
 
@@ -576,7 +605,20 @@ export default function BackendStudioPage() {
 
               {cfg.fields.map((field) => (
                 <div key={field.name}>
-                  <label className="block text-slate-300 mb-1">{field.label}</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-slate-300">{field.label}</label>
+                    {field.name === 'description' && activeTab === 'projects' && (
+                      <button
+                        type="button"
+                        onClick={handleAiGenerateDescription}
+                        disabled={aiGenerating}
+                        className="text-[11px] px-2 py-0.5 rounded bg-tech-violet/15 hover:bg-tech-violet/25 text-tech-violet border border-tech-violet/30 transition-colors"
+                      >
+                        <i className={`fa-solid ${aiGenerating ? 'fa-spinner animate-spin' : 'fa-wand-magic-sparkles'} mr-1`}></i>
+                        {aiGenerating ? 'იქმნება...' : 'AI გენერაცია'}
+                      </button>
+                    )}
+                  </div>
                   {field.type === 'textarea' ? (
                     <textarea
                       required={field.required}

@@ -11,6 +11,7 @@ import ProjectsPage from './pages/ProjectsPage';
 import EmployeesPage from './pages/EmployeesPage';
 import PostsPage from './pages/PostsPage';
 import BackendStudioPage from './pages/BackendStudioPage';
+import AiAssistantPage from './pages/AiAssistantPage';
 import AuthPage from './pages/AuthPage';
 import ContactPage from './pages/ContactPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/employees" element={<EmployeesPage />} />
           <Route path="/posts" element={<PostsPage />} />
           <Route path="/backend" element={<BackendStudioPage />} />
+          <Route path="/ai" element={<AiAssistantPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="*" element={<NotFoundPage />} />

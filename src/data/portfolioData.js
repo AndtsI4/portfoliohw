@@ -135,10 +135,11 @@ export const projects = [
 
 export const navItems = [
   { label: "მთავარი", path: "/", icon: "fa-solid fa-terminal" },
-  { label: "ჩემ შესახებ", path: "/about", icon: "fa-regular fa-user" },
+  { label: "პროფილი", path: "/about", icon: "fa-regular fa-user" },
   { label: "პროექტები", path: "/projects", icon: "fa-solid fa-code-branch" },
-  { label: "თანამშრომლები", path: "/employees", icon: "fa-solid fa-users-gear" },
+  { label: "გუნდი", path: "/employees", icon: "fa-solid fa-users-gear" },
   { label: "სტატიები", path: "/posts", icon: "fa-regular fa-newspaper" },
   { label: "API სტუდიო", path: "/backend", icon: "fa-solid fa-database" },
+  { label: "Gemini AI", path: "/ai", icon: "fa-solid fa-wand-magic-sparkles" },
   { label: "კონტაქტი", path: "/contact", icon: "fa-regular fa-envelope" }
 ];

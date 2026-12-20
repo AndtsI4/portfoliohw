@@ -71,6 +71,14 @@ export default function Hero() {
               <span>API სტუდიო</span>
             </Link>
 
+            <Link
+              to="/ai"
+              className="px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm font-medium text-tech-violet bg-dark-900 hover:bg-dark-850 border border-tech-violet/30 transition-colors flex items-center gap-1.5"
+            >
+              <i className="fa-solid fa-wand-magic-sparkles text-xs"></i>
+              <span>Gemini AI</span>
+            </Link>
+
             <a
               href={personalInfo.github}
               target="_blank"

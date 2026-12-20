@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import SectionHeader from './SectionHeader';
 import { personalInfo } from '../data/portfolioData';
 
@@ -15,11 +15,21 @@ export default function ContactSection() {
   });
   const [copied, setCopied] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const copyTimerRef = useRef(null);
+  const submitTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+    };
+  }, []);
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText(personalInfo.email);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   const handleChange = (e) => {
@@ -31,7 +41,8 @@ export default function ContactSection() {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) return;
     setSubmitted(true);
-    setTimeout(() => {
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+    submitTimerRef.current = setTimeout(() => {
       setSubmitted(false);
       setFormData({ name: '', email: '', subject: '', message: '' });
     }, 4000);

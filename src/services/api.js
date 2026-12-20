@@ -104,6 +104,10 @@ async function request(config) {
     const response = await apiClient.request(config);
     return { status: response.status, data: response.data };
   } catch (err) {
+    const status = err?.response?.status;
+    if (status === 401 && getAuthToken() && !String(config.url || '').includes('/auth/')) {
+      clearAuthSession();
+    }
     throw formatAxiosError(err);
   }
 }
@@ -150,5 +154,11 @@ export const backendApi = {
   createSkill: (payload) => request({ method: 'POST', url: '/api/skills', data: payload }),
   updateSkill: (id, payload, method = 'PATCH') =>
     request({ method, url: `/api/skills/${id}`, data: payload }),
-  deleteSkill: (id) => request({ method: 'DELETE', url: `/api/skills/${id}` })
+  deleteSkill: (id) => request({ method: 'DELETE', url: `/api/skills/${id}` }),
+
+  // Gemini AI (@google/genai)
+  generateDescription: (payload) =>
+    request({ method: 'POST', url: '/api/ai/generate-description', data: payload, timeout: 15000 }),
+  askAi: (payload) =>
+    request({ method: 'POST', url: '/api/ai/chat', data: payload, timeout: 20000 })
 };
